@@ -14,7 +14,12 @@ async function applyUpdate(activateNewVersion: () => Promise<void>) {
   await activateNewVersion()
 }
 
-export function UpdatePrompt() {
+interface UpdatePromptProps {
+  /** Спрашивает о несохранённых изменениях: обновление их сотрёт */
+  guard: (action: () => void) => void
+}
+
+export function UpdatePrompt({ guard }: UpdatePromptProps) {
   const [registration, setRegistration] = useState<ServiceWorkerRegistration>()
   const {
     needRefresh: [updateReady],
@@ -43,7 +48,11 @@ export function UpdatePrompt() {
       {updateReady && (
         <div className="update-prompt">
           <span>Доступно обновление</span>
-          <button type="button" onClick={() => void applyUpdate(updateServiceWorker)}>
+          <button
+            type="button"
+            className="button button-primary"
+            onClick={() => guard(() => void applyUpdate(updateServiceWorker))}
+          >
             Обновить
           </button>
         </div>

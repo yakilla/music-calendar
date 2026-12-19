@@ -9,6 +9,7 @@
   --color-accent: #2f6b4f;
   --color-violin: #b45f06;
   --color-piano: #2f62b5;
+  --color-danger: #b3261e;
 
   --space: 16px;
   --tap-size: 44px;
@@ -24,6 +25,7 @@
     --color-accent: #86c9a6;
     --color-violin: #f0a94b;
     --color-piano: #8db4f5;
+    --color-danger: #f2a09a;
   }
 }
 
@@ -156,13 +158,230 @@ h1 {
   border-top: 1px solid var(--color-border);
 }
 
-.update-prompt button {
+.update-prompt .button {
   flex-shrink: 0;
+}
+
+.button {
+  min-width: var(--tap-size);
   padding: 0 20px;
-  border: 0;
+  border: 1px solid var(--color-border);
   border-radius: 12px;
-  background: var(--color-accent);
-  color: var(--color-bg);
+  background: var(--color-surface);
   font-weight: 600;
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+.button-primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.button-danger {
+  color: var(--color-danger);
+}
+
+.button-add {
+  padding: 0;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.screen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space);
+}
+
+.back-button {
+  margin-left: -8px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  cursor: pointer;
+}
+
+.input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+textarea.input {
+  resize: vertical;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 15px;
+}
+
+.empty {
+  padding: 32px 0;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.list {
+  margin: var(--space) 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.list li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Длинное имя переносится, а не раздвигает экран */
+.list-item-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.instrument {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
+
+.instrument::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.instrument-violin {
+  color: var(--color-violin);
+}
+
+.instrument-piano {
+  color: var(--color-piano);
+}
+
+.archive {
+  margin-top: var(--space);
+}
+
+.archive summary {
+  min-height: var(--tap-size);
+  padding: 10px 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.archive .list {
+  margin-top: 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  margin-top: var(--space);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.choices {
+  display: flex;
+  gap: 8px;
+}
+
+.choice {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.choice:has(input:checked) {
+  border-color: var(--color-accent);
+}
+
+.choice input {
+  min-height: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.dialog {
+  width: min(340px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.dialog h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.dialog p {
+  overflow-wrap: anywhere;
+}
+
+.dialog-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
