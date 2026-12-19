@@ -1,0 +1,21 @@
+# Устанавливается и собирается заново
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Пароли и ключи
+.env
+.env.*
+*.pem
+*.key
+
+# Копии данных: в них настоящие имена
+/backups/
+music-calendar*.json
+
+# Служебное
+.DS_Store
+*.log
+*.local
+.claude/settings.local.json

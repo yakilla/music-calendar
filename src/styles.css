@@ -1,0 +1,120 @@
+:root {
+  color-scheme: light dark;
+
+  --color-bg: #faf7f2;
+  --color-surface: #ffffff;
+  --color-text: #2b2723;
+  --color-text-muted: #6b635a;
+  --color-border: #e5ded4;
+  --color-accent: #2f6b4f;
+  --color-violin: #b45f06;
+  --color-piano: #2f62b5;
+
+  --space: 16px;
+  --tap-size: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1b1a18;
+    --color-surface: #262422;
+    --color-text: #f3eee7;
+    --color-text-muted: #b3aaa0;
+    --color-border: #3b3835;
+    --color-accent: #86c9a6;
+    --color-violin: #f0a94b;
+    --color-piano: #8db4f5;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Меньше 16px нельзя: iPhone увеличивает экран при вводе */
+button,
+input,
+select,
+textarea {
+  min-height: var(--tap-size);
+  font: inherit;
+  color: inherit;
+}
+
+h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.screen {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: calc(var(--space) + env(safe-area-inset-top))
+    calc(var(--space) + env(safe-area-inset-right)) var(--space)
+    calc(var(--space) + env(safe-area-inset-left));
+}
+
+.tab-bar {
+  display: flex;
+  flex-shrink: 0;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 58px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tab[aria-current='page'] {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.tab-icon {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
