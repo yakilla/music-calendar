@@ -40,6 +40,7 @@ export function App({ initialTab }: { initialTab?: TabId }) {
                 selectedDay={selectedDay}
                 onSelectDay={selectDay}
                 onOpenLesson={(id) => openCard({ kind: 'lesson', id })}
+                onOpenSettings={() => navigation.selectTab('settings')}
               />
             )}
             {activeTab === 'students' && (

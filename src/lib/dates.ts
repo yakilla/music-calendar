@@ -56,3 +56,14 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 export function formatTimeRange(startsAt: string, durationMin: number): string {
   return `${startsAt.slice(11)}–${addMinutes(startsAt, durationMin).slice(11)}`
 }
+
+/** Сколько суток прошло между двумя моментами, с дробной частью */
+export function daysBetween(from: string, to: string): number {
+  return (Date.parse(to) - Date.parse(from)) / (24 * 60 * 60_000)
+}
+
+/** Момент ISO по часам телефона: «20.12.2026, 14:30» */
+export function formatMoment(timestamp: string): string {
+  const [date = '', time = ''] = localNow(new Date(timestamp)).split('T')
+  return `${date.split('-').reverse().join('.')}, ${time}`
+}

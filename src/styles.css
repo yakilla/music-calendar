@@ -319,6 +319,36 @@ input[type='time'].input {
   font-size: 17px;
 }
 
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: var(--space) 0 28px;
+}
+
+.settings-section h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.settings-section p,
+.settings-note {
+  margin: 0;
+}
+
+.settings-section .button {
+  min-height: 50px;
+}
+
+.settings-note {
+  color: var(--color-text-muted);
+  font-size: 15px;
+}
+
+.button:disabled {
+  opacity: 0.6;
+}
+
 .history {
   margin-top: 28px;
 }
@@ -328,7 +358,7 @@ input[type='time'].input {
   font-size: 19px;
 }
 
-.unmarked-banner {
+.banner {
   display: flex;
   flex-shrink: 0;
   align-items: center;

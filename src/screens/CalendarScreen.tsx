@@ -1,13 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
 import { InstrumentLabel } from '../components/InstrumentLabel'
 import { LessonDetails } from '../components/LessonDetails'
 import { MonthGrid } from '../components/MonthGrid'
 import { UnmarkedPrompt } from '../components/UnmarkedPrompt'
+import { getFirstRecordDate } from '../db/backup'
 import { listMonthLessons, listUnmarkedLessons } from '../db/lessons'
 import { listStudents } from '../db/students'
 import type { Lesson } from '../db/types'
+import { needsBackupReminder } from '../lib/backup'
 import { addMonths, dayToSelect, groupByDay, monthOf } from '../lib/calendar'
 import { formatDayShort, formatMonth, formatTimeRange } from '../lib/dates'
+import { readLastBackup } from '../lib/lastBackup'
 import { isUnmarked } from '../lib/lessons'
 
 interface CalendarScreenProps {
@@ -17,10 +21,11 @@ interface CalendarScreenProps {
   selectedDay: string
   onSelectDay: (day: string) => void
   onOpenLesson: (id: number | 'new') => void
+  onOpenSettings: () => void
 }
 
 export function CalendarScreen(props: CalendarScreenProps) {
-  const { now, today, selectedDay, onSelectDay, onOpenLesson } = props
+  const { now, today, selectedDay, onSelectDay, onOpenLesson, onOpenSettings } = props
   const month = monthOf(selectedDay)
   const loaded = useLiveQuery(
     async () => ({ month, lessons: await listMonthLessons(month) }),
@@ -29,6 +34,8 @@ export function CalendarScreen(props: CalendarScreenProps) {
   const students = useLiveQuery(listStudents)
   const unmarked = useLiveQuery(() => listUnmarkedLessons(now), [now])
   const firstUnmarked = unmarked?.[0]
+  const [lastBackup] = useState(readLastBackup)
+  const firstRecord = useLiveQuery(getFirstRecordDate) ?? null
 
   // Сразу после перехода здесь ещё уроки прошлого месяца: «Уроков нет» писать рано
   const isReady = loaded?.month === month && students !== undefined
@@ -48,10 +55,16 @@ export function CalendarScreen(props: CalendarScreenProps) {
       {firstUnmarked && (
         <button
           type="button"
-          className="unmarked-banner"
+          className="banner"
           onClick={() => onSelectDay(firstUnmarked.startsAt.slice(0, 10))}
         >
           <span>Не отмечено уроков: {unmarked.length}</span>
+          <span aria-hidden="true">›</span>
+        </button>
+      )}
+      {needsBackupReminder(lastBackup, firstRecord, now) && (
+        <button type="button" className="banner" onClick={onOpenSettings}>
+          <span>Пора сохранить копию записей</span>
           <span aria-hidden="true">›</span>
         </button>
       )}
