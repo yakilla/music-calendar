@@ -10,3 +10,8 @@ export function parseEuros(text: string): number | null {
 export function centsToEuros(cents: number): string {
   return String(cents / 100)
 }
+
+/** Сумма для чтения: «25 €», знак не отрывается от числа */
+export function formatEuros(cents: number): string {
+  return `${centsToEuros(cents)}\u00a0€`
+}

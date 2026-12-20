@@ -1,7 +1,8 @@
 import { addMinutes } from '../lib/dates'
-import { DOUBLE_LESSON_MIN, lessonsOverlap } from '../lib/lessons'
+import { DOUBLE_LESSON_MIN, isUnmarked, lessonsOverlap } from '../lib/lessons'
+import { debtsByStudent, isOwed } from '../lib/payments'
 import { db } from './database'
-import type { Lesson, LessonFields } from './types'
+import type { Lesson, LessonFields, LessonStatus } from './types'
 
 /** Уроки месяца YYYY-MM по времени начала */
 export function listMonthLessons(month: string): Promise<Lesson[]> {
@@ -19,22 +20,38 @@ export function createLesson(fields: LessonFields): Promise<number> {
     const now = new Date().toISOString()
     return db.lessons.add({
       ...fields,
-      paid: false,
-      paymentMethod: null,
-      homework: '',
       createdAt: now,
       updatedAt: now,
     })
   })
 }
 
-/** Меняет только переданные поля: оплата и домашнее задание сохраняются */
 export function updateLesson(id: number, fields: LessonFields): Promise<void> {
   return db.transaction('rw', db.students, db.lessons, async () => {
     await requireStudent(fields.studentId)
     const found = await db.lessons.update(id, { ...fields, updatedAt: new Date().toISOString() })
     if (!found) throw new Error('Урок не найден')
   })
+}
+
+/** Меняет только статус: оплата, домашнее задание и остальное сохраняются */
+export async function setLessonStatus(id: number, status: LessonStatus): Promise<void> {
+  const found = await db.lessons.update(id, { status, updatedAt: new Date().toISOString() })
+  if (!found) throw new Error('Урок не найден')
+}
+
+/** Прошедшие уроки, которые остались запланированными, по времени начала */
+export function listUnmarkedLessons(now: string): Promise<Lesson[]> {
+  return db.lessons
+    .where('startsAt')
+    .below(now)
+    .filter((lesson) => isUnmarked(lesson, now))
+    .sortBy('startsAt')
+}
+
+/** Долги в центах по номеру ученика */
+export async function listDebts(): Promise<Map<number, number>> {
+  return debtsByStudent(await db.lessons.filter(isOwed).toArray())
 }
 
 export function deleteLesson(id: number): Promise<void> {

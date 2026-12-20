@@ -22,6 +22,7 @@ import {
   type LessonFormErrors,
   type LessonStudent,
 } from '../lib/lessons'
+import { PAYMENT_METHOD_NAMES } from '../lib/payments'
 import { sortByName } from '../lib/students'
 import { useCardAction, type CardActions } from '../useCardAction'
 
@@ -29,10 +30,15 @@ const DURATIONS = [
   { value: SINGLE_LESSON_MIN, label: '1 урок' },
   { value: DOUBLE_LESSON_MIN, label: '2 урока' },
 ]
-const STATUSES = (['planned', 'done', 'cancelled'] as const).map((value) => ({
+const STATUSES = (['planned', 'done', 'missed', 'cancelled'] as const).map((value) => ({
   value,
   label: STATUS_NAMES[value],
 }))
+const PAYMENTS = [
+  { value: 'unpaid', label: 'Не оплачен' },
+  { value: 'card', label: PAYMENT_METHOD_NAMES.card },
+  { value: 'cash', label: PAYMENT_METHOD_NAMES.cash },
+] as const
 
 interface LessonActions extends CardActions {
   /** Дата нового урока: день, выбранный в календаре */
@@ -43,7 +49,13 @@ interface LessonActions extends CardActions {
   onNewStudent: (onCreated: (student: LessonStudent) => void) => void
 }
 
-export function LessonScreen({ id, ...actions }: { id: number | 'new' } & LessonActions) {
+interface LessonScreenProps extends LessonActions {
+  id: number | 'new'
+  /** Куда возвращает кнопка «Назад» */
+  backLabel: string
+}
+
+export function LessonScreen({ id, backLabel, ...actions }: LessonScreenProps) {
   const lesson = useLiveQuery(() => (id === 'new' ? null : getLesson(id)), [id])
   const students = useLiveQuery(listStudents)
   const isReady = id === 'new' || lesson
@@ -55,7 +67,7 @@ export function LessonScreen({ id, ...actions }: { id: number | 'new' } & Lesson
         className="back-button"
         onClick={() => actions.guard(actions.onClose)}
       >
-        ‹ Календарь
+        ‹ {backLabel}
       </button>
       <h1>{id === 'new' ? 'Новый урок' : 'Урок'}</h1>
       {id !== 'new' && lesson === null && <p>Урок не найден</p>}
@@ -217,6 +229,23 @@ function LessonEditor(props: LessonEditorProps) {
         value={form.status}
         onChange={(status) => change({ status })}
       />
+
+      <Choices
+        legend="Оплата"
+        options={PAYMENTS}
+        value={form.payment}
+        onChange={(payment) => change({ payment })}
+      />
+
+      <label className="field">
+        Домашнее задание
+        <textarea
+          className="input"
+          rows={3}
+          value={form.homework}
+          onChange={(event) => change({ homework: event.target.value })}
+        />
+      </label>
 
       <label className="field">
         Заметка

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { todayDate } from './lib/dates'
+import { localNow } from './lib/dates'
 
-/** Сегодняшний день. Обновляется, если приложение оставили открытым до завтра. */
-export function useToday(): string {
-  const [today, setToday] = useState(() => todayDate())
+/** Местное время с точностью до минуты. Обновляется, пока приложение открыто. */
+export function useNow(): string {
+  const [now, setNow] = useState(() => localNow())
 
   useEffect(() => {
-    const refresh = () => setToday(todayDate())
+    const refresh = () => setNow(localNow())
     const timer = window.setInterval(refresh, 60_000)
     // Пока приложение свёрнуто, телефон может остановить таймер
     document.addEventListener('visibilitychange', refresh)
@@ -16,5 +16,5 @@ export function useToday(): string {
     }
   }, [])
 
-  return today
+  return now
 }

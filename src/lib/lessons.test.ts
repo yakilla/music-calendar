@@ -3,7 +3,9 @@ import {
   checkLessonForm,
   chooseDuration,
   chooseStudent,
+  isUnmarked,
   lessonsOverlap,
+  lessonToForm,
   newLessonForm,
   type LessonStudent,
 } from './lessons'
@@ -37,6 +39,21 @@ describe('пересечение уроков', () => {
     const late = { startsAt: '2026-01-15T23:30', durationMin: 45, status: 'planned' } as const
     const early = { startsAt: '2026-01-16T00:00', durationMin: 45, status: 'planned' } as const
     expect(lessonsOverlap(late, early)).toBe(true)
+  })
+})
+
+describe('подсказка «Урок прошёл?»', () => {
+  const lesson = { startsAt: '2026-01-15T10:00', durationMin: 45, status: 'planned' } as const
+
+  it('появляется, когда урок закончился', () => {
+    expect(isUnmarked(lesson, '2026-01-15T10:44')).toBe(false)
+    expect(isUnmarked(lesson, '2026-01-15T10:45')).toBe(true)
+    expect(isUnmarked({ ...lesson, durationMin: 90 }, '2026-01-15T11:29')).toBe(false)
+    expect(isUnmarked(lesson, '2026-03-01T09:00')).toBe(true)
+  })
+
+  it.each(['done', 'missed', 'cancelled'] as const)('не нужна для статуса %s', (status) => {
+    expect(isUnmarked({ ...lesson, status }, '2026-03-01T09:00')).toBe(false)
   })
 })
 
@@ -77,7 +94,7 @@ describe('подстановка из карточки ученика', () => {
 
 describe('проверка урока', () => {
   it('принимает заполненный', () => {
-    expect(checkLessonForm({ ...WITH_ANNA, time: '17:30', note: ' ноты ' })).toEqual({
+    expect(checkLessonForm({ ...WITH_ANNA, time: '17:30', homework: ' гамма ', note: ' ноты ' })).toEqual({
       ok: true,
       fields: {
         studentId: 1,
@@ -86,8 +103,32 @@ describe('проверка урока', () => {
         durationMin: 45,
         priceCents: 2500,
         status: 'planned',
+        paid: false,
+        paymentMethod: null,
+        homework: 'гамма',
         note: 'ноты',
       },
+    })
+  })
+
+  it.each([
+    [false, null],
+    [true, 'card'],
+    [true, 'cash'],
+    [true, null],
+  ] as const)('оплата не меняется от открытия и сохранения: %s, %s', (paid, paymentMethod) => {
+    const checked = checkLessonForm({ ...WITH_ANNA, time: '17:30' })
+    if (!checked.ok) throw new Error('урок заполнен неверно')
+    const lesson = {
+      ...checked.fields,
+      paid,
+      paymentMethod,
+      id: 1,
+      createdAt: '',
+      updatedAt: '',
+    }
+    expect(checkLessonForm(lessonToForm(lesson))).toMatchObject({
+      fields: { paid, paymentMethod },
     })
   })
 

@@ -1,14 +1,18 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { InstrumentLabel } from '../components/InstrumentLabel'
+import { LessonDetails } from '../components/LessonDetails'
 import { MonthGrid } from '../components/MonthGrid'
-import { listMonthLessons } from '../db/lessons'
+import { UnmarkedPrompt } from '../components/UnmarkedPrompt'
+import { listMonthLessons, listUnmarkedLessons } from '../db/lessons'
 import { listStudents } from '../db/students'
 import type { Lesson } from '../db/types'
 import { addMonths, dayToSelect, groupByDay, monthOf } from '../lib/calendar'
 import { formatDayShort, formatMonth, formatTimeRange } from '../lib/dates'
-import { DOUBLE_LESSON_MIN, STATUS_NAMES } from '../lib/lessons'
+import { isUnmarked } from '../lib/lessons'
 
 interface CalendarScreenProps {
+  /** Местное время, YYYY-MM-DDTHH:mm */
+  now: string
   today: string
   selectedDay: string
   onSelectDay: (day: string) => void
@@ -16,13 +20,15 @@ interface CalendarScreenProps {
 }
 
 export function CalendarScreen(props: CalendarScreenProps) {
-  const { today, selectedDay, onSelectDay, onOpenLesson } = props
+  const { now, today, selectedDay, onSelectDay, onOpenLesson } = props
   const month = monthOf(selectedDay)
   const loaded = useLiveQuery(
     async () => ({ month, lessons: await listMonthLessons(month) }),
     [month],
   )
   const students = useLiveQuery(listStudents)
+  const unmarked = useLiveQuery(() => listUnmarkedLessons(now), [now])
+  const firstUnmarked = unmarked?.[0]
 
   // Сразу после перехода здесь ещё уроки прошлого месяца: «Уроков нет» писать рано
   const isReady = loaded?.month === month && students !== undefined
@@ -39,6 +45,16 @@ export function CalendarScreen(props: CalendarScreenProps) {
           Сегодня
         </button>
       </header>
+      {firstUnmarked && (
+        <button
+          type="button"
+          className="unmarked-banner"
+          onClick={() => onSelectDay(firstUnmarked.startsAt.slice(0, 10))}
+        >
+          <span>Не отмечено уроков: {unmarked.length}</span>
+          <span aria-hidden="true">›</span>
+        </button>
+      )}
 
       <div className="month-header">
         <button
@@ -77,7 +93,7 @@ export function CalendarScreen(props: CalendarScreenProps) {
         </div>
       )}
       {dayLessons.length > 0 && (
-        <DayLessons lessons={dayLessons} names={names} onOpen={onOpenLesson} />
+        <DayLessons lessons={dayLessons} names={names} now={now} onOpen={onOpenLesson} />
       )}
 
       <button
@@ -95,27 +111,32 @@ export function CalendarScreen(props: CalendarScreenProps) {
 interface DayLessonsProps {
   lessons: Lesson[]
   names: ReadonlyMap<number, string>
+  now: string
   onOpen: (id: number) => void
 }
 
-function DayLessons({ lessons, names, onOpen }: DayLessonsProps) {
+function DayLessons({ lessons, names, now, onOpen }: DayLessonsProps) {
   return (
     <ul className="list day-list">
-      {lessons.map(({ id, studentId, instrument, startsAt, durationMin, status }) => (
-        <li key={id} className={status === 'cancelled' ? 'lesson-cancelled' : undefined}>
-          <button type="button" className="list-item" onClick={() => onOpen(id)}>
-            <span className="lesson-info">
-              <span>{formatTimeRange(startsAt, durationMin)}</span>
-              <span className="list-item-name lesson-name">{names.get(studentId)}</span>
-              <span className="lesson-details">
-                {STATUS_NAMES[status]}
-                {durationMin === DOUBLE_LESSON_MIN && ', 2 урока'}
+      {lessons.map((lesson) => {
+        const name = names.get(lesson.studentId) ?? ''
+        return (
+          <li
+            key={lesson.id}
+            className={lesson.status === 'cancelled' ? 'lesson-cancelled' : undefined}
+          >
+            <button type="button" className="list-item" onClick={() => onOpen(lesson.id)}>
+              <span className="lesson-info">
+                <span>{formatTimeRange(lesson.startsAt, lesson.durationMin)}</span>
+                <span className="list-item-name lesson-name">{name}</span>
+                <LessonDetails lesson={lesson} />
               </span>
-            </span>
-            <InstrumentLabel instrument={instrument} />
-          </button>
-        </li>
-      ))}
+              <InstrumentLabel instrument={lesson.instrument} />
+            </button>
+            {isUnmarked(lesson, now) && <UnmarkedPrompt lessonId={lesson.id} name={name} />}
+          </li>
+        )
+      })}
     </ul>
   )
 }

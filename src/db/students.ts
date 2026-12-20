@@ -1,17 +1,18 @@
 import { db } from './database'
-import type { Student, StudentFields } from './types'
+import type { Lesson, Student, StudentFields } from './types'
 
 export function listStudents(): Promise<Student[]> {
   return db.students.toArray()
 }
 
-/** Ученик и можно ли его удалить; null, если такого ученика нет */
+/** Ученик и все его уроки, новые сверху; null, если такого ученика нет */
 export async function getStudentCard(
   id: number,
-): Promise<{ student: Student; canDelete: boolean } | null> {
+): Promise<{ student: Student; lessons: Lesson[] } | null> {
   const student = await db.students.get(id)
   if (!student) return null
-  return { student, canDelete: !(await hasLessons(id)) }
+  const lessons = await db.lessons.where('studentId').equals(id).reverse().sortBy('startsAt')
+  return { student, lessons }
 }
 
 export function createStudent(fields: StudentFields): Promise<number> {

@@ -1,8 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { InstrumentLabel } from '../components/InstrumentLabel'
+import { listDebts } from '../db/lessons'
 import { listStudents } from '../db/students'
 import type { Student } from '../db/types'
+import { formatEuros } from '../lib/money'
 import { matchesName, sortByName } from '../lib/students'
 
 interface StudentsScreenProps {
@@ -11,6 +13,7 @@ interface StudentsScreenProps {
 
 export function StudentsScreen({ onOpen }: StudentsScreenProps) {
   const students = useLiveQuery(listStudents)
+  const debts = useLiveQuery(listDebts)
   const [query, setQuery] = useState('')
 
   const found = sortByName((students ?? []).filter(({ name }) => matchesName(name, query)))
@@ -51,29 +54,41 @@ export function StudentsScreen({ onOpen }: StudentsScreenProps) {
         </div>
       )}
       {hasActive && found.length === 0 && <p className="empty">Никого не нашли</p>}
-      <StudentList students={active} onOpen={onOpen} />
+      <StudentList students={active} debts={debts} onOpen={onOpen} />
       {archived.length > 0 && (
         <details className="archive">
           <summary>Архив ({archived.length})</summary>
-          <StudentList students={archived} onOpen={onOpen} />
+          <StudentList students={archived} debts={debts} onOpen={onOpen} />
         </details>
       )}
     </>
   )
 }
 
-function StudentList({ students, onOpen }: { students: Student[] } & StudentsScreenProps) {
+interface StudentListProps extends StudentsScreenProps {
+  students: Student[]
+  /** Долги в центах по номеру ученика; undefined, пока не посчитаны */
+  debts: ReadonlyMap<number, number> | undefined
+}
+
+function StudentList({ students, debts, onOpen }: StudentListProps) {
   if (students.length === 0) return null
   return (
     <ul className="list">
-      {students.map(({ id, name, instrument }) => (
-        <li key={id}>
-          <button type="button" className="list-item" onClick={() => onOpen(id)}>
-            <span className="list-item-name">{name}</span>
-            <InstrumentLabel instrument={instrument} />
-          </button>
-        </li>
-      ))}
+      {students.map(({ id, name, instrument }) => {
+        const debt = debts?.get(id)
+        return (
+          <li key={id}>
+            <button type="button" className="list-item" onClick={() => onOpen(id)}>
+              <span className="lesson-info">
+                <span className="list-item-name">{name}</span>
+                {debt !== undefined && <span className="debt">Долг {formatEuros(debt)}</span>}
+              </span>
+              <InstrumentLabel instrument={instrument} />
+            </button>
+          </li>
+        )
+      })}
     </ul>
   )
 }

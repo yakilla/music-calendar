@@ -288,7 +288,79 @@ input[type='time'].input {
 }
 
 .lesson-details {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
   color: var(--color-text-muted);
+  font-size: 15px;
+}
+
+.lesson-paid,
+.lesson-owed {
+  font-weight: 600;
+}
+
+.lesson-paid {
+  color: var(--color-accent);
+}
+
+.lesson-owed,
+.debt {
+  color: var(--color-danger);
+}
+
+.debt {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.card-debt {
+  margin: 8px 0 0;
+  font-size: 17px;
+}
+
+.history {
+  margin-top: 28px;
+}
+
+.history h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.unmarked-banner {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-violin);
+  border-radius: 12px;
+  background: var(--color-surface);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.unmarked {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 14px 12px;
+}
+
+.unmarked-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.unmarked-answers .button {
+  flex: 1 0 auto;
+  padding: 0 8px;
+  white-space: nowrap;
   font-size: 15px;
 }
 
@@ -296,7 +368,9 @@ input[type='time'].input {
   opacity: 0.6;
 }
 
-.lesson-cancelled .lesson-info {
+/* Отметка об оплате у отменённого урока не зачёркивается */
+.lesson-cancelled .lesson-info > span:not(.lesson-details),
+.lesson-cancelled .lesson-details > span:first-child {
   text-decoration: line-through;
 }
 

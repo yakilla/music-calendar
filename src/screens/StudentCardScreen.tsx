@@ -3,6 +3,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { InstrumentChoices } from '../components/Choices'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { FieldError } from '../components/FieldError'
+import { InstrumentLabel } from '../components/InstrumentLabel'
+import { LessonDetails } from '../components/LessonDetails'
 import {
   createStudent,
   deleteStudent,
@@ -10,9 +12,11 @@ import {
   setStudentArchived,
   updateStudent,
 } from '../db/students'
-import type { Student } from '../db/types'
+import type { Lesson, Student } from '../db/types'
+import { formatDay, formatTimeRange } from '../lib/dates'
 import type { LessonStudent } from '../lib/lessons'
-import { centsToEuros } from '../lib/money'
+import { centsToEuros, formatEuros } from '../lib/money'
+import { totalDebt } from '../lib/payments'
 import { checkStudentForm, type StudentForm, type StudentFormErrors } from '../lib/students'
 import { useCardAction, type CardActions } from '../useCardAction'
 
@@ -22,11 +26,14 @@ interface StudentCardScreenProps extends CardActions {
   id: number | 'new'
   /** Есть, когда ученика создают прямо из урока */
   onCreated?: (student: LessonStudent) => void
+  onOpenLesson: (id: number) => void
 }
 
-export function StudentCardScreen({ id, onCreated, ...actions }: StudentCardScreenProps) {
+export function StudentCardScreen(props: StudentCardScreenProps) {
+  const { id, onCreated, onOpenLesson, ...actions } = props
   const card = useLiveQuery(() => (id === 'new' ? null : getStudentCard(id)), [id])
   const isReady = id === 'new' || card
+  const debt = totalDebt(card?.lessons ?? [])
 
   return (
     <>
@@ -39,15 +46,58 @@ export function StudentCardScreen({ id, onCreated, ...actions }: StudentCardScre
       </button>
       <h1>{id === 'new' ? 'Новый ученик' : 'Карточка ученика'}</h1>
       {id !== 'new' && card === null && <p>Ученик не найден</p>}
+      {card && (
+        <p className={debt > 0 ? 'card-debt debt' : 'card-debt'}>
+          {debt > 0 ? `Долг ${formatEuros(debt)}` : 'Долга нет'}
+        </p>
+      )}
       {isReady && (
         <StudentEditor
           student={card?.student ?? null}
-          canDelete={card?.canDelete ?? false}
+          canDelete={card?.lessons.length === 0}
           onCreated={onCreated}
           {...actions}
         />
       )}
+      {card && <LessonHistory lessons={card.lessons} onOpen={onOpenLesson} />}
     </>
+  )
+}
+
+interface LessonHistoryProps {
+  /** Новые сверху */
+  lessons: Lesson[]
+  onOpen: (id: number) => void
+}
+
+function LessonHistory({ lessons, onOpen }: LessonHistoryProps) {
+  return (
+    <section className="history">
+      <h2>История уроков</h2>
+      {lessons.length === 0 && <p>Уроков пока нет</p>}
+      {lessons.length > 0 && (
+        <ul className="list">
+          {lessons.map((lesson) => (
+            <li
+              key={lesson.id}
+              className={lesson.status === 'cancelled' ? 'lesson-cancelled' : undefined}
+            >
+              <button type="button" className="list-item" onClick={() => onOpen(lesson.id)}>
+                <span className="lesson-info">
+                  <span className="lesson-name">{formatDay(lesson.startsAt)}</span>
+                  <span>
+                    {formatTimeRange(lesson.startsAt, lesson.durationMin)},{' '}
+                    {formatEuros(lesson.priceCents)}
+                  </span>
+                  <LessonDetails lesson={lesson} />
+                </span>
+                <InstrumentLabel instrument={lesson.instrument} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 

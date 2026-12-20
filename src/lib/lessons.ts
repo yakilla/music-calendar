@@ -1,4 +1,11 @@
-import type { Instrument, Lesson, LessonFields, LessonStatus, Student } from '../db/types'
+import type {
+  Instrument,
+  Lesson,
+  LessonFields,
+  LessonStatus,
+  PaymentMethod,
+  Student,
+} from '../db/types'
 import { addMinutes } from './dates'
 import { centsToEuros, parseEuros } from './money'
 
@@ -8,6 +15,7 @@ export const DOUBLE_LESSON_MIN = 90
 export const STATUS_NAMES: Record<LessonStatus, string> = {
   planned: 'Запланирован',
   done: 'Проведён',
+  missed: 'Не пришёл',
   cancelled: 'Отменён',
 }
 
@@ -22,6 +30,11 @@ export function lessonsOverlap(a: LessonTime, b: LessonTime): boolean {
   )
 }
 
+/** Урок закончился, а что с ним стало, не отметили */
+export function isUnmarked(lesson: LessonTime, now: string): boolean {
+  return lesson.status === 'planned' && addMinutes(lesson.startsAt, lesson.durationMin) <= now
+}
+
 /** Урок в том виде, как его вводят */
 export interface LessonForm {
   studentId: number | null
@@ -31,6 +44,9 @@ export interface LessonForm {
   durationMin: number
   price: string
   status: LessonStatus
+  /** null: оплачен, но способ не записан */
+  payment: PaymentMethod | 'unpaid' | null
+  homework: string
   note: string
 }
 
@@ -46,6 +62,8 @@ export function newLessonForm(date: string): LessonForm {
     durationMin: SINGLE_LESSON_MIN,
     price: '',
     status: 'planned',
+    payment: 'unpaid',
+    homework: '',
     note: '',
   }
 }
@@ -59,6 +77,8 @@ export function lessonToForm(lesson: Lesson): LessonForm {
     durationMin: lesson.durationMin,
     price: centsToEuros(lesson.priceCents),
     status: lesson.status,
+    payment: lesson.paid ? lesson.paymentMethod : 'unpaid',
+    homework: lesson.homework,
     note: lesson.note,
   }
 }
@@ -114,15 +134,25 @@ export type LessonFormErrors = Partial<
 export function checkLessonForm(
   form: LessonForm,
 ): { ok: true; fields: LessonFields } | { ok: false; errors: LessonFormErrors } {
-  const { studentId, instrument, durationMin, status } = form
+  const { studentId, instrument, durationMin, status, payment } = form
   const startsAt = formStartsAt(form)
   const priceCents = parseEuros(form.price)
 
   if (studentId !== null && instrument && startsAt && priceCents !== null) {
-    const note = form.note.trim()
     return {
       ok: true,
-      fields: { studentId, instrument, startsAt, durationMin, priceCents, status, note },
+      fields: {
+        studentId,
+        instrument,
+        startsAt,
+        durationMin,
+        priceCents,
+        status,
+        paid: payment !== 'unpaid',
+        paymentMethod: payment === 'unpaid' ? null : payment,
+        homework: form.homework.trim(),
+        note: form.note.trim(),
+      },
     }
   }
 

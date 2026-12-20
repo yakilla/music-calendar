@@ -2,9 +2,10 @@
 
 const pad = (value: number, length = 2) => String(value).padStart(length, '0')
 
-/** Сегодняшняя дата по часам телефона, YYYY-MM-DD */
-export function todayDate(now = new Date()): string {
-  return `${pad(now.getFullYear(), 4)}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+/** Сейчас по часам телефона, YYYY-MM-DDTHH:mm */
+export function localNow(now = new Date()): string {
+  const date = [pad(now.getFullYear(), 4), pad(now.getMonth() + 1), pad(now.getDate())].join('-')
+  return `${date}T${pad(now.getHours())}:${pad(now.getMinutes())}`
 }
 
 /** Сдвигает время по циферблату: переход на летнее время на результат не влияет */

@@ -5,13 +5,13 @@ import {
   formatDayShort,
   formatMonth,
   formatTimeRange,
-  todayDate,
+  localNow,
 } from './dates'
 
 describe('даты', () => {
-  it('сегодня берётся по местным часам, даже сразу после полуночи', () => {
-    expect(todayDate(new Date(2026, 0, 5, 0, 1))).toBe('2026-01-05')
-    expect(todayDate(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31')
+  it('время берётся по местным часам, даже сразу после полуночи', () => {
+    expect(localNow(new Date(2026, 0, 5, 0, 1))).toBe('2026-01-05T00:01')
+    expect(localNow(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31T23:59')
   })
 
   it.each([

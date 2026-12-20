@@ -18,11 +18,11 @@ const ANNA: StudentFields = {
   note: '',
 }
 
-function addLesson(studentId: number) {
+function addLesson(studentId: number, startsAt = '2026-01-15T10:00') {
   return db.lessons.add({
     studentId,
     instrument: 'violin',
-    startsAt: '2026-01-15T10:00',
+    startsAt,
     durationMin: 45,
     priceCents: 2500,
     status: 'cancelled',
@@ -66,7 +66,7 @@ describe('ученики в базе', () => {
 
   it('без уроков удаляются', async () => {
     const id = await createStudent(ANNA)
-    expect((await getStudentCard(id))?.canDelete).toBe(true)
+    expect((await getStudentCard(id))?.lessons).toEqual([])
     await deleteStudent(id)
     expect(await getStudentCard(id)).toBeNull()
   })
@@ -74,9 +74,23 @@ describe('ученики в базе', () => {
   it('с уроком не удаляются, даже если он отменён', async () => {
     const id = await createStudent(ANNA)
     await addLesson(id)
-    expect((await getStudentCard(id))?.canDelete).toBe(false)
+    expect((await getStudentCard(id))?.lessons).toHaveLength(1)
     await expect(deleteStudent(id)).rejects.toThrow('есть уроки')
     expect(await listStudents()).toHaveLength(1)
+  })
+
+  it('история: только свои уроки, новые сверху', async () => {
+    const id = await createStudent(ANNA)
+    const other = await createStudent({ ...ANNA, name: 'Борис Образцов' })
+    await addLesson(id)
+    await addLesson(id, '2026-03-01T10:00')
+    await addLesson(id, '2025-12-01T10:00')
+    await addLesson(other)
+    expect((await getStudentCard(id))?.lessons.map(({ startsAt }) => startsAt)).toEqual([
+      '2026-03-01T10:00',
+      '2026-01-15T10:00',
+      '2025-12-01T10:00',
+    ])
   })
 
   it('изменение несуществующего ученика сообщает об ошибке', async () => {

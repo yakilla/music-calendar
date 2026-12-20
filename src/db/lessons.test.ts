@@ -6,7 +6,10 @@ import {
   deleteLesson,
   findOverlaps,
   getLesson,
+  listDebts,
   listMonthLessons,
+  listUnmarkedLessons,
+  setLessonStatus,
   updateLesson,
 } from './lessons'
 import { createStudent } from './students'
@@ -30,24 +33,33 @@ beforeEach(async () => {
     durationMin: 45,
     priceCents: 2000,
     status: 'planned',
+    paid: false,
+    paymentMethod: null,
+    homework: 'гамма',
     note: 'принести ноты',
   }
 })
 
 describe('уроки в базе', () => {
-  it('новый урок не оплачен', async () => {
-    const id = await createLesson(fields)
-    expect(await getLesson(id)).toMatchObject({ ...fields, id, paid: false, paymentMethod: null })
+  it('новый урок можно сразу отметить оплаченным', async () => {
+    const paid = { ...fields, paid: true, paymentMethod: 'cash' } as const
+    const id = await createLesson(paid)
+    expect(await getLesson(id)).toMatchObject({ ...paid, id })
   })
 
-  it('перенос сохраняет цену, заметку, оплату и домашнее задание', async () => {
+  it('перенос не создаёт вторую запись', async () => {
     const id = await createLesson(fields)
-    const filledLater = { paid: true, paymentMethod: 'card', homework: 'гамма' } as const
-    await db.lessons.update(id, filledLater)
-    await updateLesson(id, { ...fields, startsAt: '2026-01-20T12:30' })
-    expect(await listMonthLessons('2026-01')).toMatchObject([
-      { ...fields, ...filledLater, id, startsAt: '2026-01-20T12:30' },
-    ])
+    const moved = { ...fields, startsAt: '2026-01-20T12:30' }
+    await updateLesson(id, moved)
+    expect(await listMonthLessons('2026-01')).toMatchObject([{ ...moved, id }])
+  })
+
+  it('быстрая отметка меняет только статус', async () => {
+    const paid = { ...fields, paid: true, paymentMethod: 'card' } as const
+    const id = await createLesson(paid)
+    await setLessonStatus(id, 'missed')
+    expect(await getLesson(id)).toMatchObject({ ...paid, status: 'missed' })
+    await expect(setLessonStatus(999, 'done')).rejects.toThrow('не найден')
   })
 
   it('двойной урок остаётся одной записью', async () => {
@@ -87,6 +99,31 @@ describe('уроки месяца', () => {
       '2026-01-15T09:00',
       '2026-01-31T23:30',
     ])
+  })
+})
+
+describe('неотмеченные уроки', () => {
+  it('только прошедшие и запланированные, ранние первыми', async () => {
+    const now = '2026-01-15T10:45'
+    const ended = await createLesson(fields)
+    const old = await createLesson({ ...fields, startsAt: '2025-11-03T10:00' })
+    await createLesson({ ...fields, startsAt: '2026-01-15T10:30' })
+    await createLesson({ ...fields, startsAt: '2026-01-16T10:00' })
+    await createLesson({ ...fields, startsAt: '2026-01-14T10:00', status: 'done' })
+    expect((await listUnmarkedLessons(now)).map(({ id }) => id)).toEqual([old, ended])
+  })
+})
+
+describe('долги в базе', () => {
+  it('проведённый урок увеличивает долг, отмена и оплата убирают', async () => {
+    const id = await createLesson(fields)
+    expect(await listDebts()).toEqual(new Map())
+    await setLessonStatus(id, 'done')
+    expect(await listDebts()).toEqual(new Map([[fields.studentId, 2000]]))
+    await setLessonStatus(id, 'cancelled')
+    expect(await listDebts()).toEqual(new Map())
+    await updateLesson(id, { ...fields, status: 'done', paid: true, paymentMethod: 'cash' })
+    expect(await listDebts()).toEqual(new Map())
   })
 })
 
