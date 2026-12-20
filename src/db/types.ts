@@ -15,19 +15,25 @@ export interface Student extends StudentFields {
   updatedAt: string
 }
 
-export interface Lesson {
-  id: number
+export type LessonStatus = 'planned' | 'done' | 'cancelled'
+
+/** То, что преподаватель заполняет на экране урока */
+export interface LessonFields {
   studentId: number
   instrument: Instrument
   /** Местное время, YYYY-MM-DDTHH:mm */
   startsAt: string
   durationMin: number
   priceCents: number
-  status: 'planned' | 'done' | 'cancelled'
+  status: LessonStatus
+  note: string
+}
+
+export interface Lesson extends LessonFields {
+  id: number
   paid: boolean
   paymentMethod: 'card' | 'cash' | null
   homework: string
-  note: string
   createdAt: string
   updatedAt: string
 }

@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { InstrumentChoices } from '../components/Choices'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { InstrumentLabel } from '../components/InstrumentLabel'
+import { FieldError } from '../components/FieldError'
 import {
   createStudent,
   deleteStudent,
@@ -9,22 +10,21 @@ import {
   setStudentArchived,
   updateStudent,
 } from '../db/students'
-import type { Instrument, Student } from '../db/types'
+import type { Student } from '../db/types'
+import type { LessonStudent } from '../lib/lessons'
 import { centsToEuros } from '../lib/money'
 import { checkStudentForm, type StudentForm, type StudentFormErrors } from '../lib/students'
+import { useCardAction, type CardActions } from '../useCardAction'
 
-const INSTRUMENTS: readonly Instrument[] = ['violin', 'piano']
 const EMPTY_FORM: StudentForm = { name: '', instrument: null, price: '', note: '' }
 
-interface CardActions {
-  /** Закрыть карточку без вопросов */
-  onClose: () => void
-  /** Выполнить действие, но сначала спросить о несохранённых изменениях */
-  guard: (action: () => void) => void
-  onUnsavedChange: (unsaved: boolean) => void
+interface StudentCardScreenProps extends CardActions {
+  id: number | 'new'
+  /** Есть, когда ученика создают прямо из урока */
+  onCreated?: (student: LessonStudent) => void
 }
 
-export function StudentCardScreen({ id, ...actions }: { id: number | 'new' } & CardActions) {
+export function StudentCardScreen({ id, onCreated, ...actions }: StudentCardScreenProps) {
   const card = useLiveQuery(() => (id === 'new' ? null : getStudentCard(id)), [id])
   const isReady = id === 'new' || card
 
@@ -35,7 +35,7 @@ export function StudentCardScreen({ id, ...actions }: { id: number | 'new' } & C
         className="back-button"
         onClick={() => actions.guard(actions.onClose)}
       >
-        ‹ Ученики
+        ‹ {onCreated ? 'Урок' : 'Ученики'}
       </button>
       <h1>{id === 'new' ? 'Новый ученик' : 'Карточка ученика'}</h1>
       {id !== 'new' && card === null && <p>Ученик не найден</p>}
@@ -43,6 +43,7 @@ export function StudentCardScreen({ id, ...actions }: { id: number | 'new' } & C
         <StudentEditor
           student={card?.student ?? null}
           canDelete={card?.canDelete ?? false}
+          onCreated={onCreated}
           {...actions}
         />
       )}
@@ -63,17 +64,16 @@ interface StudentEditorProps extends CardActions {
   /** null для нового ученика */
   student: Student | null
   canDelete: boolean
+  onCreated: ((student: LessonStudent) => void) | undefined
 }
 
 function StudentEditor(props: StudentEditorProps) {
-  const { student, canDelete, onClose, guard, onUnsavedChange } = props
+  const { student, canDelete, onCreated, onClose, guard, onUnsavedChange } = props
   const [initialForm] = useState(() => (student ? toForm(student) : EMPTY_FORM))
   const [form, setForm] = useState(initialForm)
   const [errors, setErrors] = useState<StudentFormErrors>({})
-  const [failure, setFailure] = useState('')
+  const { failure, runAndClose } = useCardAction(onClose)
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
-  // Защита от двойного нажатия: иначе новый ученик запишется дважды
-  const isBusy = useRef(false)
 
   const isChanged =
     form.name !== initialForm.name ||
@@ -89,27 +89,21 @@ function StudentEditor(props: StudentEditorProps) {
     setForm((current) => ({ ...current, ...changes }))
   }
 
-  async function runAndClose(action: () => Promise<unknown>, failureText: string) {
-    if (isBusy.current) return
-    isBusy.current = true
-    setFailure('')
-    try {
-      await action()
-      onClose()
-    } catch {
-      setFailure(failureText)
-    } finally {
-      isBusy.current = false
-    }
-  }
-
   function save(event: FormEvent) {
     event.preventDefault()
     const result = checkStudentForm(form)
     setErrors(result.ok ? {} : result.errors)
     if (!result.ok) return
+    const { fields } = result
     void runAndClose(
-      () => (student ? updateStudent(student.id, result.fields) : createStudent(result.fields)),
+      async () => {
+        if (student) {
+          await updateStudent(student.id, fields)
+          return
+        }
+        const id = await createStudent(fields)
+        onCreated?.({ ...fields, id })
+      },
       'Не получилось сохранить. Попробуйте ещё раз.',
     )
   }
@@ -138,23 +132,11 @@ function StudentEditor(props: StudentEditorProps) {
         <FieldError text={errors.name} />
       </label>
 
-      <fieldset className="field">
-        <legend>Инструмент</legend>
-        <div className="choices">
-          {INSTRUMENTS.map((instrument) => (
-            <label key={instrument} className="choice">
-              <input
-                type="radio"
-                name="instrument"
-                checked={form.instrument === instrument}
-                onChange={() => change({ instrument })}
-              />
-              <InstrumentLabel instrument={instrument} />
-            </label>
-          ))}
-        </div>
-        <FieldError text={errors.instrument} />
-      </fieldset>
+      <InstrumentChoices
+        value={form.instrument}
+        onChange={(instrument) => change({ instrument })}
+        error={errors.instrument}
+      />
 
       <label className="field">
         Цена за урок (45 минут), €
@@ -219,12 +201,4 @@ function StudentEditor(props: StudentEditorProps) {
       )}
     </form>
   )
-}
-
-function FieldError({ text }: { text: string | undefined }) {
-  return text ? (
-    <span className="error" role="alert">
-      {text}
-    </span>
-  ) : null
 }

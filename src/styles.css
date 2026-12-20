@@ -221,6 +221,20 @@ textarea.input {
   resize: vertical;
 }
 
+/* Без этого поля даты и времени на iPhone шире экрана */
+input[type='date'].input,
+input[type='time'].input {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 .error {
   margin: 0;
   color: var(--color-danger);
@@ -264,6 +278,39 @@ textarea.input {
 /* Длинное имя переносится, а не раздвигает экран */
 .list-item-name {
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lesson-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lesson-details {
+  color: var(--color-text-muted);
+  font-size: 15px;
+}
+
+.lesson-cancelled {
+  opacity: 0.6;
+}
+
+.lesson-cancelled .lesson-info {
+  text-decoration: line-through;
+}
+
+/* Пока предупреждения нет, не оставляем двойной промежуток */
+.overlap:empty {
+  margin-bottom: calc(-1 * var(--space));
+}
+
+.warning {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--color-violin);
+  border-radius: 12px;
+  background: var(--color-surface);
   overflow-wrap: anywhere;
 }
 
@@ -330,6 +377,7 @@ textarea.input {
 
 .choices {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
