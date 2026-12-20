@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { addMinutes, formatDay, formatTimeRange, todayDate } from './dates'
+import {
+  addMinutes,
+  formatDay,
+  formatDayShort,
+  formatMonth,
+  formatTimeRange,
+  todayDate,
+} from './dates'
 
 describe('даты', () => {
   it('сегодня берётся по местным часам, даже сразу после полуночи', () => {
@@ -19,6 +26,8 @@ describe('даты', () => {
 
   it('показываются по-русски, время 24-часовое', () => {
     expect(formatDay('2026-01-15T10:00')).toContain('15 января 2026')
+    expect(formatDayShort('2026-12-20')).toBe('Воскресенье, 20 декабря')
+    expect(formatMonth('2026-12')).toBe('Декабрь 2026')
     expect(formatTimeRange('2026-01-15T17:30', 90)).toBe('17:30–19:00')
   })
 })

@@ -3,9 +3,9 @@ import { DOUBLE_LESSON_MIN, lessonsOverlap } from '../lib/lessons'
 import { db } from './database'
 import type { Lesson, LessonFields } from './types'
 
-/** Все уроки, сначала поздние */
-export function listLessons(): Promise<Lesson[]> {
-  return db.lessons.orderBy('startsAt').reverse().toArray()
+/** Уроки месяца YYYY-MM по времени начала */
+export function listMonthLessons(month: string): Promise<Lesson[]> {
+  return db.lessons.where('startsAt').startsWith(`${month}-`).sortBy('startsAt')
 }
 
 /** Урок; null, если его нет */

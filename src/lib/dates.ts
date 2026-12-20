@@ -31,6 +31,26 @@ export function formatDay(dateTime: string): string {
   return dayFormat.format(new Date(`${dateTime.slice(0, 10)}T00:00`))
 }
 
+const dayShortFormat = new Intl.DateTimeFormat('ru', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+})
+
+/** День без года: «Воскресенье, 20 декабря» */
+export function formatDayShort(date: string): string {
+  return capitalize(dayShortFormat.format(new Date(`${date}T00:00`)))
+}
+
+const monthFormat = new Intl.DateTimeFormat('ru', { month: 'long' })
+
+/** Месяц YYYY-MM для чтения: «Декабрь 2026» */
+export function formatMonth(month: string): string {
+  return `${capitalize(monthFormat.format(new Date(`${month}-01T00:00`)))} ${month.slice(0, 4)}`
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
 /** Начало и конец: «10:00–10:45» */
 export function formatTimeRange(startsAt: string, durationMin: number): string {
   return `${startsAt.slice(11)}–${addMinutes(startsAt, durationMin).slice(11)}`

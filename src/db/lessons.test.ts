@@ -6,7 +6,7 @@ import {
   deleteLesson,
   findOverlaps,
   getLesson,
-  listLessons,
+  listMonthLessons,
   updateLesson,
 } from './lessons'
 import { createStudent } from './students'
@@ -45,14 +45,14 @@ describe('уроки в базе', () => {
     const filledLater = { paid: true, paymentMethod: 'card', homework: 'гамма' } as const
     await db.lessons.update(id, filledLater)
     await updateLesson(id, { ...fields, startsAt: '2026-01-20T12:30' })
-    expect(await listLessons()).toMatchObject([
+    expect(await listMonthLessons('2026-01')).toMatchObject([
       { ...fields, ...filledLater, id, startsAt: '2026-01-20T12:30' },
     ])
   })
 
   it('двойной урок остаётся одной записью', async () => {
     await createLesson({ ...fields, durationMin: 90, priceCents: 5000 })
-    expect(await listLessons()).toMatchObject([{ durationMin: 90, priceCents: 5000 }])
+    expect(await listMonthLessons('2026-01')).toMatchObject([{ durationMin: 90, priceCents: 5000 }])
   })
 
   it('отменённый остаётся в истории, удалённый исчезает', async () => {
@@ -66,7 +66,27 @@ describe('уроки в базе', () => {
   it('без ученика не записывается, несуществующий не меняется', async () => {
     await expect(createLesson({ ...fields, studentId: 999 })).rejects.toThrow('не найден')
     await expect(updateLesson(999, fields)).rejects.toThrow('не найден')
-    expect(await listLessons()).toEqual([])
+    expect(await listMonthLessons('2026-01')).toEqual([])
+  })
+})
+
+describe('уроки месяца', () => {
+  it('идут по времени, соседние месяцы не попадают', async () => {
+    for (const startsAt of [
+      '2026-01-31T23:30',
+      '2026-01-01T00:00',
+      '2025-12-31T23:59',
+      '2026-02-01T00:00',
+      '2026-01-15T09:00',
+    ]) {
+      await createLesson({ ...fields, startsAt })
+    }
+    const found = await listMonthLessons('2026-01')
+    expect(found.map((lesson) => lesson.startsAt)).toEqual([
+      '2026-01-01T00:00',
+      '2026-01-15T09:00',
+      '2026-01-31T23:30',
+    ])
   })
 })
 

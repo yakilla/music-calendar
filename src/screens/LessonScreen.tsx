@@ -1,12 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { Choices, InstrumentChoices } from '../components/Choices'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { FieldError } from '../components/FieldError'
 import { createLesson, deleteLesson, findOverlaps, getLesson, updateLesson } from '../db/lessons'
 import { listStudents } from '../db/students'
 import type { Lesson, Student } from '../db/types'
-import { formatDay, formatTimeRange, todayDate } from '../lib/dates'
+import { formatDay, formatTimeRange } from '../lib/dates'
 import {
   checkLessonForm,
   chooseDuration,
@@ -34,6 +35,10 @@ const STATUSES = (['planned', 'done', 'cancelled'] as const).map((value) => ({
 }))
 
 interface LessonActions extends CardActions {
+  /** Дата нового урока: день, выбранный в календаре */
+  defaultDate: string
+  /** Сообщает календарю, на какой день записан урок */
+  onSaved: (date: string) => void
   /** Открыть карточку нового ученика поверх урока */
   onNewStudent: (onCreated: (student: LessonStudent) => void) => void
 }
@@ -68,8 +73,10 @@ interface LessonEditorProps extends LessonActions {
 }
 
 function LessonEditor(props: LessonEditorProps) {
-  const { lesson, students, onNewStudent, onClose, onUnsavedChange } = props
-  const [initialForm] = useState(() => (lesson ? lessonToForm(lesson) : newLessonForm(todayDate())))
+  const { lesson, students, defaultDate, onSaved, onNewStudent, onClose, onUnsavedChange } = props
+  const [initialForm] = useState(() =>
+    lesson ? lessonToForm(lesson) : newLessonForm(defaultDate),
+  )
   const [form, setForm] = useState(initialForm)
   // После первой неудачной попытки ошибки исчезают сразу, как поле заполнено
   const [showErrors, setShowErrors] = useState(false)
@@ -102,13 +109,20 @@ function LessonEditor(props: LessonEditorProps) {
     setForm((current) => chooseStudent(current, next, findStudent(current.studentId)))
   }
 
-  function save(event: FormEvent) {
+  function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setShowErrors(!checked.ok)
-    if (!checked.ok) return
+    // Кнопка видна всегда, а поле с ошибкой может быть за краем экрана: показываем его
+    flushSync(() => setShowErrors(!checked.ok))
+    if (!checked.ok) {
+      event.currentTarget.querySelector('.error')?.scrollIntoView({ block: 'center' })
+      return
+    }
     const { fields } = checked
     void runAndClose(
-      () => (lesson ? updateLesson(lesson.id, fields) : createLesson(fields)),
+      async () => {
+        await (lesson ? updateLesson(lesson.id, fields) : createLesson(fields))
+        onSaved(fields.startsAt.slice(0, 10))
+      },
       'Не получилось сохранить. Попробуйте ещё раз.',
     )
   }
@@ -214,14 +228,16 @@ function LessonEditor(props: LessonEditorProps) {
         />
       </label>
 
-      {failure && (
-        <p className="error" role="alert">
-          {failure}
-        </p>
-      )}
-      <button type="submit" className="button button-primary">
-        Сохранить
-      </button>
+      <div className="save-bar">
+        {failure && (
+          <p className="error" role="alert">
+            {failure}
+          </p>
+        )}
+        <button type="submit" className="button button-primary">
+          Сохранить
+        </button>
+      </div>
       {lesson && (
         <button
           type="button"

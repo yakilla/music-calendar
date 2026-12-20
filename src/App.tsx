@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { InstallHint } from './components/InstallHint'
@@ -12,12 +12,19 @@ import { StudentsScreen } from './screens/StudentsScreen'
 import type { TabId } from './tabs'
 import type { CardActions } from './useCardAction'
 import { useNavigation, type Card } from './useNavigation'
+import { useToday } from './useToday'
 
 type Navigation = ReturnType<typeof useNavigation>
 
 export function App({ initialTab }: { initialTab?: TabId }) {
   const navigation = useNavigation(initialTab)
   const { activeTab, cards, openCard } = navigation
+  const today = useToday()
+  // Хранится здесь, а не в календаре: пока открыт урок, календаря на экране нет.
+  // null: день не выбирали, показываем сегодня, даже если наступило завтра.
+  const [chosenDay, setChosenDay] = useState<string | null>(null)
+  const selectedDay = chosenDay ?? today
+  const selectDay = (day: string) => setChosenDay(day === today ? null : day)
 
   return (
     <div className="app">
@@ -26,7 +33,12 @@ export function App({ initialTab }: { initialTab?: TabId }) {
         <main className="screen" key={activeTab}>
           <ErrorBoundary>
             {activeTab === 'calendar' && (
-              <CalendarScreen onOpenLesson={(id) => openCard({ kind: 'lesson', id })} />
+              <CalendarScreen
+                today={today}
+                selectedDay={selectedDay}
+                onSelectDay={selectDay}
+                onOpenLesson={(id) => openCard({ kind: 'lesson', id })}
+              />
             )}
             {activeTab === 'students' && (
               <StudentsScreen onOpen={(id) => openCard({ kind: 'student', id })} />
@@ -39,7 +51,13 @@ export function App({ initialTab }: { initialTab?: TabId }) {
       {cards.map((card, index) => (
         <main className="screen" key={index} hidden={index < cards.length - 1}>
           <ErrorBoundary>
-            <OpenCard card={card} index={index} navigation={navigation} />
+            <OpenCard
+              card={card}
+              index={index}
+              navigation={navigation}
+              selectedDay={selectedDay}
+              onSelectDay={selectDay}
+            />
           </ErrorBoundary>
         </main>
       ))}
@@ -64,9 +82,12 @@ interface OpenCardProps {
   /** Место в стопке, снизу вверх */
   index: number
   navigation: Navigation
+  selectedDay: string
+  onSelectDay: (day: string) => void
 }
 
-function OpenCard({ card, index, navigation }: OpenCardProps) {
+function OpenCard(props: OpenCardProps) {
+  const { card, index, navigation, selectedDay, onSelectDay } = props
   const { openCard, closeCards, guard, setUnsavedChanges } = navigation
   const onClose = useCallback(() => closeCards(index), [closeCards, index])
   const actions = useMemo<CardActions>(
@@ -84,6 +105,8 @@ function OpenCard({ card, index, navigation }: OpenCardProps) {
   return (
     <LessonScreen
       id={card.id}
+      defaultDate={selectedDay}
+      onSaved={onSelectDay}
       onNewStudent={(onCreated) => openCard({ kind: 'student', id: 'new', onCreated })}
       {...actions}
     />

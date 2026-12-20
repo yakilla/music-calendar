@@ -300,6 +300,144 @@ input[type='time'].input {
   text-decoration: line-through;
 }
 
+/* Кнопка «+» прижата к низу, даже если уроков мало */
+.calendar {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.month-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.month-header h2,
+.day-title {
+  margin: 0;
+  font-size: 19px;
+}
+
+.month-arrow {
+  width: 52px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.weekday {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.day-number {
+  width: 32px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  line-height: 30px;
+}
+
+.day[aria-current='date'] .day-number {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.day[aria-pressed='true'] .day-number {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.day-dots {
+  display: flex;
+  gap: 4px;
+  height: 7px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.day-title {
+  margin-top: 12px;
+}
+
+.day-list {
+  flex-shrink: 0;
+  margin-top: 8px;
+}
+
+.day-empty {
+  padding: 4px 0;
+}
+
+.day-empty p {
+  margin: 0 0 8px;
+}
+
+.lesson-name {
+  font-weight: 600;
+}
+
+/* Внизу справа, под большим пальцем. Место под списком занимает своё, уроки не закрывает. */
+.button-add-floating {
+  position: sticky;
+  bottom: 0;
+  flex-shrink: 0;
+  align-self: flex-end;
+  width: 60px;
+  height: 60px;
+  margin-top: auto;
+  border-radius: 50%;
+  font-size: 32px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+}
+
+/* «Сохранить» видно всегда, листать до неё не нужно */
+.save-bar {
+  position: sticky;
+  /* Закрывает и нижний отступ экрана, иначе под кнопкой видна полоска полей */
+  bottom: calc(-1 * var(--space));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0;
+  background: var(--color-bg);
+}
+
+.save-bar .button {
+  min-height: 50px;
+}
+
 /* Пока предупреждения нет, не оставляем двойной промежуток */
 .overlap:empty {
   margin-bottom: calc(-1 * var(--space));
